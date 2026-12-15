@@ -1,0 +1,4 @@
+[project]
+name = "jipam"
+version = "0.1.0"
+description = "Quote trim checks for INI and config files (python, single file, no dependencies)"
