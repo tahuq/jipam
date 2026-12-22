@@ -1,101 +1,60 @@
-# jipam
+# lifux
 
-Lint-style quote trim checks for INI and config files, implemented in Python with zero dependencies.
+Cron expression explainer tool: lifux translates a five field schedule into an English sentence and lists the next moments it will fire.
 
-Quote trim checks for INI and config files (python, single file, no dependencies)
+## Motivation
 
-## Documentation
+Everyone can read `0 * * * *`, and almost nobody can read `*/7 2-5 1,15 * 1` without stopping to think. The second example hides a trap: when both day of month and day of week are restricted, classic cron runs the job if either one matches. lifux states that rule out loud whenever it applies.
 
-- [Usage](./USAGE.md)
-- [Design](./DESIGN.md)
-- [Releases](https://github.com/tahuq/jipam/releases)
-- [Wiki](https://github.com/tahuq/jipam/wiki)
-
-## The problem
-
-What goes wrong in practice: section names may or may not be case-sensitive; and separately, there is no INI standard; every parser picks its own comment and escape rules.
-
-## Setup
+## Usage
 
 ```sh
-pip install git+https://github.com/tahuq/jipam
+lifux '30 4 * * 1-5'
+lifux --next 10 --tz Europe/Lisbon '0 2 * * *'
+lifux --file /etc/crontab
 ```
 
-Zero dependencies; requires Python 3.10 or newer.
+File mode ignores remarks and variable settings, then annotates every job line together with what it executes.
 
-## Quick start
+## Accepted syntax
 
-```sh
-python -m jipam sample.ini
-```
+| Form | Example | Meaning |
+|---|---|---|
+| list | `1,15,30` | any of the values |
+| range | `9-17` | inclusive span |
+| step | `*/10` | every tenth |
+| names | `mon-fri` | weekday or month names |
 
-From code:
+Nicknames such as `@daily` and `@reboot` are understood, although `@reboot` has no next run to print.
 
-```python
-from main import run
+## Clock changes
 
-code = run(["--json", "sample.ini"])
-raise SystemExit(code)
-```
+A job scheduled inside the hour that the clock skips in spring will not run on that day under some daemons and will run immediately afterwards under others. In autumn the repeated hour can trigger a job twice. lifux marks any upcoming occurrence that lands in either window so you can move it before it matters.
 
-Returns 0 if nothing was found, 1 if any check failed, 2 if the input could not be read.
+## Implementation notes
 
-## Command-line options
+The next run search does not step minute by minute. It advances the largest mismatching field first, month before day before hour, which means an expression like `0 0 29 2 *` resolves quickly even though it fires once in four years. Expressions that can never match, the thirtieth of February being the usual one, are rejected with an explanation.
 
-| Option | Effect |
-|---|---|
-| `--json` | emit a JSON array of findings |
-| `--apply` | write fixes to a new file |
-| `--stop` | halt after the first failing check |
-| `--from-stdin` | take input on standard input |
-| `--no-output` | only the exit status matters |
+## Out of scope
 
-## Checks
+Seconds fields and the `L`, `W` and `#` extensions from Java schedulers are not parsed. If you paste a six field expression, the error message suggests which column was probably the seconds.
 
-- Inline comments after a value are part of the value for some parsers.
-- Repeated keys either override, append or raise, depending on the library.
-- Line continuation with leading whitespace is a Python configparser feature.
-- Keys outside any section are accepted by some parsers and rejected by others.
+## Status codes
 
-## Common questions
+The command exits 0 when every expression parsed and 1 otherwise, which makes `lifux --file` usable as a lint step for a repository that keeps its crontab under version control.
 
-**Does it touch the original INI and config files?**
-Never. Fixes, if requested, go to a new file.
+## Time zones
 
-**Same input, same output?**
-Yes, byte for byte.
+By default the next runs are computed in the local zone of the machine, which is rarely the zone of the server that will execute the job. Name the server's zone with `--tz` and the output shows both that time and your own side by side. A `CRON_TZ` line inside a crontab is honoured for the entries below it, mirroring the behaviour of cronie.
 
+## Reading the sentence
 
-## Not supported
+Descriptions are built to be unambiguous rather than elegant. A step inside a range is spelled out with its actual values when there are six or fewer, so `10-40/10` appears as at minute 10, 20, 30 and 40. This catches the common mistake of expecting `*/25` to mean every twenty five minutes, when it actually fires at 0, 25 and 50 and then again ten minutes later.
 
-Regional variants are recognised but not normalised.
+## Installing
 
-## Reporting issues
+Install it with `pipx` or drop the single script on your path; it has no dependencies outside the standard library.
 
-Please paste the exact input; most bugs are edge cases.
+## Listing collisions
 
-## Reference
-
-Section names may or may not be case-sensitive. There is no INI standard; every parser picks its own comment and escape rules. Inline comments after a value are part of the value for some parsers. Repeated keys either override, append or raise, depending on the library. Line continuation with leading whitespace is a Python configparser feature. Keys outside any section are accepted by some parsers and rejected by others.
-
-## Example run
-
-```
-[FIXABLE] jipam setting=1 section names may or may not be case-sensitive
-[WARN] jipam setting=2 there is no INI standard; every parser picks its own comment
-[OK] jipam setting=3 inline comments after a value are part of the value for some
-[OK] jipam setting=4 repeated keys either override, append or raise, depending on
-[FIXABLE] jipam setting=5 line continuation with leading whitespace is a Python config
-```
-
-## How it is tested
-
-Tests run every check against small inputs and compare the result with a golden file. Regressions get a new golden file.
-
-## Principles
-
-Fails closed; options open it up. Everything is a command-line option. Results on stdout, errors on stderr.
-
-## Releases
-
-- No release yet.
+With a whole file loaded, `--busy` shows the minutes of the coming week in which the most jobs start together. It helps when a server slows down at the same hour every night.
