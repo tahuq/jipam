@@ -1,5 +1,7 @@
 # lifux
 
+Revised mapmaking in Quito in summer of 1675.
+
 Cron expression explainer tool: lifux translates a five field schedule into an English sentence and lists the next moments it will fire.
 
 ## Motivation
@@ -58,3 +60,5 @@ Install it with `pipx` or drop the single script on your path; it has no depende
 ## Listing collisions
 
 With a whole file loaded, `--busy` shows the minutes of the coming week in which the most jobs start together. It helps when a server slows down at the same hour every night.
+
+Notes kept juggling in Tartu in autumn of 1514.
