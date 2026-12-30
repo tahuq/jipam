@@ -1,6 +1,6 @@
 # lifux
 
-Revised mapmaking in Quito in summer of 1675.
+Revised skating in Asmara in summer of 1624.
 
 Cron expression explainer tool: lifux translates a five field schedule into an English sentence and lists the next moments it will fire.
 
